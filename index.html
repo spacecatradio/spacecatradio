@@ -3,189 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Episode admin</title>
-<style>
-  body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;background:#f6f6fa;color:#111}
-  h1{margin:.2em 0}h2{margin-top:1.6em}
-  label{display:block;margin:14px 0 4px;font-weight:600}
-  input,textarea{width:100%;padding:9px;font:inherit;border:1px solid #888;border-radius:6px;background:#fff}
-  textarea{min-height:200px;font-family:ui-monospace,monospace;font-size:.9rem}
-  button{padding:10px 16px;font:inherit;font-weight:600;border:0;border-radius:6px;background:#0044FF;color:#fff;cursor:pointer;margin:10px 8px 0 0}
-  button.alt{background:#555}button.warn{background:#c0123c}button.go{background:#2a8f00}
-  .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 160px}
-  .card{background:#fff;border:1px solid #ccd;border-radius:8px;padding:12px 14px;margin:10px 0}
-  .ep{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0}
-  .ep:last-child{border:0}
-  .msg{padding:10px 12px;border-radius:6px;margin:12px 0}.ok{background:#e3f6d8}.bad{background:#fde1e6}.info{background:#e1ebff}
-  .hide{display:none}small{color:#555}
-  iframe{width:100%;height:120px;border:0;margin-top:8px}
-</style>
+<title>Space Cat Radio</title>
+<meta name="description" content="An hour of favourite tunes, co-hosted by a cat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<h1>Episode admin</h1>
-<p><small>This page only prepares an updated <b>episodes.json</b>. Nothing goes live until you upload that file to GitHub (steps at the bottom).</small></p>
-
-<div id="loadmsg" class="msg info">Loading current episodes...</div>
-<div id="manual" class="card hide">
-  <b>Couldn't load the live list automatically</b> (this happens if you opened the page as a file on your computer).
-  <label for="paste">Paste the contents of your current episodes.json</label>
-  <textarea id="paste" style="min-height:100px" placeholder='{"episodes": []}'></textarea>
-  <button id="loadpaste" type="button">Load it</button>
+<body data-page="home">
+<div class="wrap" id="site-header"></div>
+<main class="wrap">
+<div class="marquee" aria-hidden="true"><span id="marquee-text">Welcome</span></div>
+<section class="panel green"><h1>Latest episode</h1><div id="latest">Loading...</div></section>
+<div class="cols">
+<section class="panel pink"><h2>Hello, earthling</h2>
+<p>Every episode is one hour of favourite tunes, picked by a human and co-hosted by a cat who has a lot to say (in meows).</p>
+<p>Press play, read the tracklist, and tell us what to spin next.</p>
+<a class="btn" href="contact.html">Suggest a track</a></section>
+<section class="panel"><div class="mascot" id="mascot"></div></section>
 </div>
-
-<h2 id="formtitle">Add an episode</h2>
-<div class="card">
-  <div class="row">
-    <div><label for="number">Episode number</label><input id="number" type="number" min="1"></div>
-    <div><label for="date">Date</label><input id="date" type="date"></div>
-  </div>
-  <label for="title">Title</label><input id="title" placeholder="e.g. Cosmic Kitten Beats">
-  <label for="mixcloud">Mixcloud link</label><input id="mixcloud" type="url" placeholder="https://www.mixcloud.com/yourname/episode-name/">
-  <div id="preview"></div>
-  <label for="description">Short description (optional)</label><input id="description">
-  <label for="tracklist">Tracklist (one track per line, "Artist - Title")</label>
-  <textarea id="tracklist" placeholder="Artist - Title&#10;Artist - Title"></textarea>
-  <small>Leading numbers like "1." or "01)" are removed automatically.</small>
-  <div id="formmsg"></div>
-  <button id="save" class="go" type="button">Add episode</button>
-  <button id="cancel" class="alt hide" type="button">Cancel edit</button>
-</div>
-
-<h2>Your episodes</h2>
-<div class="card" id="list"></div>
-
-<h2>Publish</h2>
-<div class="card">
-  <div id="dirty" class="msg info">No changes yet.</div>
-  <button id="download" type="button">Download episodes.json</button>
-  <button id="copy" class="alt" type="button">Copy contents</button>
-  <ol>
-    <li>Click <b>Download episodes.json</b>.</li>
-    <li>Open your site's repository on GitHub, then <b>Add file &rarr; Upload files</b>.</li>
-    <li>Drag the downloaded <b>episodes.json</b> in (it replaces the old one), then click <b>Commit changes</b>.</li>
-    <li>The live site updates in about a minute.</li>
-  </ol>
-</div>
-
-<script>
-/* Turns a normal Mixcloud link into an embeddable player. Used by the site and the admin page. */
-window.Mixcloud = {
-  path: function (url) {
-    try {
-      var raw = String(url).trim();
-      // Accept pasted embed code or the player-widget link: pull the show path out of feed=...
-      var feed = raw.match(/feed=([^&"'\s>]+)/);
-      if (feed) {
-        var fp = decodeURIComponent(feed[1]).split("/").filter(Boolean);
-        return fp.length >= 2 ? "/" + fp[0] + "/" + fp[1] + "/" : null;
-      }
-      var u = new URL(raw);
-      if (!/(^|\.)mixcloud\.com$/.test(u.hostname)) return null;
-      var parts = u.pathname.split("/").filter(Boolean);
-      if (parts.length < 2) return null;
-      return "/" + parts[0] + "/" + parts[1] + "/";
-    } catch (e) { return null; }
-  },
-  valid: function (url) { return !!this.path(url); },
-  embedSrc: function (url) {
-    var p = this.path(url);
-    if (!p) return null;
-    return "https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&feed=" + encodeURIComponent(p);
-  },
-  link: function (url) {
-    var p = this.path(url);
-    return p ? "https://www.mixcloud.com" + p : null;
-  }
-};
-
-window.onerror=function(m){var b=document.getElementById("loadmsg");b.className="msg bad";b.textContent="Something went wrong on this page: "+m;b.scrollIntoView();};
-</script>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var eps = [], editing = null, dirty = false;
-
-  function setMsg(node, cls, text) { node.className = "msg " + cls; node.textContent = text; if (cls === "bad" && node.scrollIntoView) node.scrollIntoView({ block: "center" }); }
-  function load(list) {
-    eps = (Array.isArray(list) ? list : (list.episodes || [])).slice();
-    $("manual").classList.add("hide");
-    setMsg($("loadmsg"), "ok", "Loaded " + eps.length + " episode" + (eps.length === 1 ? "" : "s") + " from the live site.");
-    reset(); render();
-  }
-  fetch("../episodes.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(load)
-    .catch(function () { $("loadmsg").classList.add("hide"); $("manual").classList.remove("hide"); reset(); render(); });
-  $("loadpaste").onclick = function () {
-    try { load(JSON.parse($("paste").value)); $("loadmsg").classList.remove("hide"); }
-    catch (e) { alert("That doesn't look like valid episodes.json. Paste the whole file."); }
-  };
-
-  function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function nextNumber() { return eps.reduce(function (m, e) { return Math.max(m, e.number || 0); }, 0) + 1; }
-  function reset() {
-    editing = null; $("formtitle").textContent = "Add an episode"; $("save").textContent = "Add episode"; $("cancel").classList.add("hide");
-    $("number").value = nextNumber(); $("date").value = today();
-    ["title", "mixcloud", "description", "tracklist"].forEach(function (i) { $(i).value = ""; });
-    $("preview").textContent = ""; $("formmsg").textContent = ""; $("formmsg").className = "";
-  }
-  $("cancel").onclick = reset;
-
-  $("mixcloud").addEventListener("input", function () {
-    var p = $("preview"), src = Mixcloud.embedSrc(this.value);
-    p.textContent = "";
-    if (src) { var f = document.createElement("iframe"); f.src = src; f.title = "Preview"; p.appendChild(f); }
-    else if (this.value.trim()) { var s = document.createElement("small"); s.textContent = "That doesn't look like a Mixcloud episode link."; p.appendChild(s); }
-  });
-
-  $("save").onclick = function () {
-    var m = $("formmsg"), url = Mixcloud.link($("mixcloud").value), title = $("title").value.trim();
-    if (!title) return setMsg(m, "bad", "Add a title.");
-    if (!url) return setMsg(m, "bad", "That Mixcloud link isn\u2019t recognised. Paste the normal show link (mixcloud.com/yourname/episode-name/) or the embed code.");
-    if (!$("date").value) return setMsg(m, "bad", "Pick a date.");
-    var num = parseInt($("number").value, 10) || nextNumber();
-    var clash = eps.some(function (e, i) { return e.number === num && i !== editing; });
-    if (clash) return setMsg(m, "bad", "Episode " + num + " already exists. Change the number or edit that episode.");
-    var ep = {
-      number: num, title: title, date: $("date").value, mixcloud: url,
-      description: $("description").value.trim(),
-      tracklist: $("tracklist").value.split("\n").map(function (l) { return l.replace(/^\s*\d+\s*[\.\)\-:]\s*/, "").trim(); }).filter(Boolean)
-    };
-    if (editing === null) eps.push(ep); else eps[editing] = ep;
-    dirty = true; reset(); render();
-    setMsg($("formmsg"), "ok", "Saved. Now download episodes.json below and upload it to GitHub.");
-  };
-
-  function render() {
-    var box = $("list"); box.textContent = "";
-    var sorted = eps.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) { return (b.e.number || 0) - (a.e.number || 0); });
-    if (!sorted.length) box.textContent = "No episodes yet.";
-    sorted.forEach(function (o) {
-      var row = document.createElement("div"); row.className = "ep";
-      var t = document.createElement("span"); t.textContent = "Ep " + o.e.number + ": " + o.e.title + " (" + o.e.date + ", " + (o.e.tracklist || []).length + " tracks)";
-      var b = document.createElement("span");
-      var ed = document.createElement("button"); ed.className = "alt"; ed.textContent = "Edit"; ed.type = "button";
-      ed.onclick = function () {
-        editing = o.i; var e = o.e;
-        $("formtitle").textContent = "Edit episode " + e.number; $("save").textContent = "Save changes"; $("cancel").classList.remove("hide");
-        $("number").value = e.number; $("date").value = e.date; $("title").value = e.title; $("mixcloud").value = e.mixcloud;
-        $("description").value = e.description || ""; $("tracklist").value = (e.tracklist || []).join("\n");
-        $("mixcloud").dispatchEvent(new Event("input")); window.scrollTo({ top: 0, behavior: "smooth" });
-      };
-      var del = document.createElement("button"); del.className = "warn"; del.textContent = "Delete"; del.type = "button";
-      del.onclick = function () { if (confirm("Delete episode " + o.e.number + "?")) { eps.splice(o.i, 1); dirty = true; reset(); render(); } };
-      b.appendChild(ed); b.appendChild(del); row.appendChild(t); row.appendChild(b); box.appendChild(row);
-    });
-    setMsg($("dirty"), dirty ? "bad" : "info", dirty ? "You have changes that aren't on the site yet. Download and upload episodes.json." : "No changes yet.");
-  }
-
-  function json() { return JSON.stringify({ episodes: eps.slice().sort(function (a, b) { return (a.number || 0) - (b.number || 0); }) }, null, 2) + "\n"; }
-  $("download").onclick = function () {
-    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json()], { type: "application/json" }));
-    a.download = "episodes.json"; document.body.appendChild(a); a.click(); a.remove(); dirty = false; setMsg($("dirty"), "ok", "Downloaded. Now upload episodes.json to GitHub.");
-  };
-  $("copy").onclick = function () { navigator.clipboard.writeText(json()).then(function () { $("copy").textContent = "Copied!"; setTimeout(function () { $("copy").textContent = "Copy contents"; }, 1500); }); };
-  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-})();
-</script>
+</main>
+<div class="wrap" id="site-footer"></div>
+<script src="js/config.js"></script>
+<script src="js/mixcloud.js"></script>
+<script src="js/site.js"></script>
 </body>
 </html>
