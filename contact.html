@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cat Radio</title>
+<meta name="description" content="An hour of favourite tunes, co-hosted by a cat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="contact">
+<div class="wrap" id="site-header"></div>
+<main class="wrap">
+<section class="panel green"><h1>Contact</h1>
+<p>Say hello, or suggest a track for a future show.</p>
+<form id="contact-form">
+<label for="kind">I want to</label>
+<select id="kind" name="kind"><option value="track">Suggest a track</option><option value="hello">Send a message</option></select>
+<div id="track-fields">
+<label for="track">Track title</label><input id="track" name="track" autocomplete="off">
+<label for="artist">Artist</label><input id="artist" name="artist" autocomplete="off">
+<label for="link">Link (optional)</label><input id="link" name="link" type="url" placeholder="https://">
+</div>
+<label for="message">Message</label><textarea id="message" name="message" required></textarea>
+<label for="name">Your name</label><input id="name" name="name" required autocomplete="name">
+<label for="email">Your email</label><input id="email" name="email" type="email" required autocomplete="email">
+<button class="btn" type="submit">Send</button>
+<p class="status" id="form-status" role="status"></p>
+</form></section>
+</main>
+<div class="wrap" id="site-footer"></div>
+<script src="js/config.js"></script>
+<script src="js/mixcloud.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
