@@ -17,7 +17,7 @@ window.SITE = {
   mascotImage: "",
 
   // Your Mixcloud username (the bit after mixcloud.com/). Used for the Follow button.
-  mixcloudUser: "",
+  mixcloudUser: "spacecatradio",
 
   // Optional social links. Leave empty to hide.
   instagram: "",
