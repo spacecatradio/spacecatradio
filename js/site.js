@@ -27,7 +27,7 @@
       nav.append(el("li", {}, [el("a", { href: n[0], text: n[1], "data-page": n[2] })]));
     });
     h.className = "wrap masthead";
-    h.append(logo, el("p", { class: "tagline", text: S.tagline }), nav);
+    h.append(el("nav", { class: "bar", "aria-label": "Main" }, [logo, nav]));
     updateNav();
   }
   function updateNav() {
@@ -41,8 +41,8 @@
   function buildFooter() {
     var f = $("#site-footer"); if (!f) return;
     f.className = "wrap foot";
-    f.append(el("div", {}, [document.createTextNode("\u00A9 " + new Date().getFullYear() + " " + S.name + " \u2022 "),
-      el("a", { href: "mailto:" + S.email, text: S.email })]));
+    f.append(el("span", { text: "\u00A9 " + new Date().getFullYear() + " " + S.name }),
+      el("span", { class: "hand" }, [document.createTextNode("Music hosted on Mixcloud \u2022 "), el("a", { href: "mailto:" + S.email, text: S.email })]));
   }
 
   /* ---------- episodes ---------- */
@@ -210,8 +210,8 @@
 
   function trackText(t) {
     var s = el("span", { class: "trk" });
-    if (t.artist) s.append(el("b", { text: t.artist }), document.createTextNode(" \u2014 "));
-    s.append(document.createTextNode(t.title));
+    s.append(el("b", { text: t.title }));
+    if (t.artist) s.append(el("small", { text: t.artist }));
     return s;
   }
   function tracklist(ep, open, ctrl) {
@@ -248,10 +248,15 @@
 
   function initHome() {
     var slot = $("#latest"); if (!slot) return;
+    var hero = $("#hero-title");
+    if (hero) { hero.textContent = S.name; hero.append(el("span", { text: S.tagline })); }
+    var tracksCol = $("#latest-tracks");
     loadEpisodes().then(function (eps) {
       slot.textContent = "";
-      if (!eps.length) { slot.append(el("h2", { text: "Episode one is on its way" }), empty("The first show lands soon. Come back, or subscribe so you don't miss it.")); return; }
-      slot.append(card(eps[0], { open: false }));
+      if (!eps.length) { if (tracksCol) tracksCol.hidden = true; slot.append(el("h2", { text: "Episode one is on its way" }), empty("The first show lands soon. Come back, or subscribe so you don't miss it.")); return; }
+      slot.append(card(eps[0], { open: true }));
+      var d = slot.querySelector("details.tracks");   // the tracklist sits in its own column under the player
+      if (tracksCol) { if (d) { d.classList.add("flat"); tracksCol.append(d); } else tracksCol.hidden = true; }
       slot.append(el("p", {}, [el("a", { href: "episodes.html", text: "See all episodes" })]));
     }).catch(function () { slot.textContent = "Couldn't load episodes. Try refreshing."; });
     var m = $("#mascot"); if (m) buildMascot(m);
@@ -328,6 +333,7 @@
     '<path class="out" d="M110 150L98 70l62 38M290 150l12-80-62 38"/>' +
     '<circle class="out" cx="200" cy="205" r="150"/>' +
     '<path class="out" d="M150 205q12-16 24 0M226 205q12-16 24 0M190 238l10 9 10-9zM200 247v12M200 259q-14 12-28 2M200 259q14 12 28 2M70 245l50 8M70 270l50-5M330 245l-50 8M330 270l-50-5"/>' +
+    '<path class="out" d="M40 60l8 18 18 8-18 8-8 18-8-18-18-8 18-8zM350 330l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/>' +
     '</svg>';
   function buildMascot(m) {
     m.textContent = "";
