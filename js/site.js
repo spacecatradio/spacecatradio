@@ -77,13 +77,11 @@
      One player lives at the bottom of the screen, outside the part of the page that changes,
      so it keeps playing as you move around the site. Cards on the pages just tell it what to play. */
   var dock = { el: null, key: null, ep: null, widget: null, tok: 0, started: false, playing: false, pending: null, wantPlay: false,
-    dragging: false, idx: -1, ctrls: [], hintTimer: null, frameBox: null, bar: null, playBtn: null, range: null, cur: null, dur: null, now: null, status: null };
+    idx: -1, ctrls: [], hintTimer: null, frameBox: null, now: null, status: null };
 
   function dockSetStatus(t) { dock.status.textContent = t || ""; }
   function dockSetPlaying(p) {
     dock.playing = p;
-    dock.playBtn.textContent = p ? "\u275A\u275A Pause" : "\u25B6 Play";
-    dock.playBtn.setAttribute("aria-label", p ? "Pause" : "Play");
     refreshCtrls();
   }
   function dockNow() {
@@ -136,34 +134,23 @@
   }
   function onProgress(pos, d) {
     dock.started = true;
-    if (d) { dock.range.max = String(Math.floor(d)); dock.dur.textContent = T.fmt(d); }
-    if (!dock.dragging) { dock.range.value = String(Math.floor(pos)); dock.cur.textContent = T.fmt(pos); }
     var i = trackAt(pos);
     if (i !== dock.idx) { dock.idx = i; dockNow(); refreshCtrls(); }
   }
   function ensureDock() {
     if (dock.el) return;
     dock.frameBox = el("div", { class: "dock-frame" });
-    dock.playBtn = el("button", { class: "pbtn", type: "button", text: "\u25B6 Play", "aria-label": "Play" });
-    dock.cur = el("span", { class: "ptime", text: "00:00" }); dock.dur = el("span", { class: "ptime", text: "--:--" });
-    dock.range = el("input", { class: "prange", type: "range", min: "0", max: "100", step: "1", value: "0", "aria-label": "Position in the show" });
     var closeBtn = el("button", { class: "dclose", type: "button", text: "\u2715", title: "Close player", "aria-label": "Close player" });
-    dock.bar = el("div", { class: "pbar", hidden: "" }, [dock.playBtn, dock.cur, dock.range, dock.dur, closeBtn]);
     dock.now = el("p", { class: "pnow" }); dock.status = el("p", { class: "note pstatus", role: "status" });
-    dock.el = el("div", { id: "dock", class: "dock", role: "region", "aria-label": "Audio player", hidden: "" }, [dock.frameBox, dock.bar, dock.now, dock.status]);
+    dock.el = el("div", { id: "dock", class: "dock", role: "region", "aria-label": "Audio player", hidden: "" },
+      [dock.frameBox, el("div", { class: "dnow" }, [dock.now, closeBtn]), dock.status]);
     document.body.append(dock.el);
-    dock.playBtn.addEventListener("click", function () {
-      if (!dock.widget) return;
-      if (dock.playing) dock.widget.pause(); else { dock.wantPlay = false; dock.widget.play(); }
-    });
-    dock.range.addEventListener("input", function () { dock.dragging = true; dock.cur.textContent = T.fmt(+dock.range.value); });
-    dock.range.addEventListener("change", function () { dock.dragging = false; dock.pending = +dock.range.value; dock.started = true; doSeek(); });
     closeBtn.addEventListener("click", closeDock);
     if (window.ResizeObserver) new ResizeObserver(setDockPadding).observe(dock.el);
   }
   function closeDock() {
     dock.tok++; clearTimeout(dock.hintTimer);
-    dock.frameBox.textContent = ""; dock.el.hidden = true; dock.bar.hidden = true;
+    dock.frameBox.textContent = ""; dock.el.hidden = true;
     dock.key = null; dock.ep = null; dock.widget = null; dock.started = false; dock.playing = false; dock.pending = null; dock.idx = -1;
     dockSetStatus(""); setDockPadding(); refreshCtrls();
   }
@@ -181,8 +168,7 @@
     clearTimeout(dock.hintTimer);
     dock.key = key; dock.ep = ep; dock.widget = null; dock.started = false; dock.playing = false; dock.idx = -1;
     dock.pending = (startSec === undefined) ? null : startSec; dock.wantPlay = true;
-    dock.range.value = "0"; dock.cur.textContent = "00:00"; dock.dur.textContent = "--:--"; dock.bar.hidden = true;
-    dock.playBtn.textContent = "\u25B6 Play"; dockSetStatus(""); dockNow();
+    dockSetStatus(""); dockNow();
     var iframe = el("iframe", { src: src, title: "Mixcloud player: " + ep.title, allow: "autoplay" });
     dock.frameBox.textContent = ""; dock.frameBox.append(iframe);
     dock.el.hidden = false; setDockPadding(); refreshCtrls();
@@ -197,11 +183,9 @@
         w.events.pause.on(live(function () { dockSetPlaying(false); }));
         w.events.ended.on(live(function () { dockSetPlaying(false); }));
         w.events.error.on(live(function () { dockSetStatus("The player reported a problem. Try the card\u2019s \u201COpen on Mixcloud\u201D link."); }));
-        dock.bar.hidden = false; setDockPadding();
-        Promise.resolve(w.getDuration()).then(function (d) { if (d && tok === dock.tok) { dock.range.max = String(Math.floor(d)); dock.dur.textContent = T.fmt(d); } });
         if (dock.wantPlay) { dock.wantPlay = false; w.play(); armHint(); }
       });
-    }).catch(function () { /* custom controls are optional: the Mixcloud player itself still works */ });
+    }).catch(function () { /* the Mixcloud player itself still works on its own */ });
   }
 
   /* One controller per episode card: the tracklist asks it to jump, the player bar reports where we are. */

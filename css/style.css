@@ -79,43 +79,28 @@ details.tracks summary{cursor:pointer;font-weight:bold;color:var(--green)}
 .episode{border-bottom:3px dashed var(--blue);padding-bottom:6px}
 .episode:last-child{border-bottom:0}
 
-/* the player bar that stays put while you move around the site */
-body.has-dock{padding-bottom:var(--dock-h,150px)}
+/* the player bar that stays put while you move around the site: Mixcloud's own player plus a now-playing line */
+body.has-dock{padding-bottom:var(--dock-h,110px)}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#000;border-top:3px ridge var(--green);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
 .dock[hidden]{display:none}
 .dock-frame iframe{display:block;width:100%;max-width:900px;height:60px;border:0;margin:0 auto}
-.dock .pbar{max-width:900px;margin:6px auto 0;padding:0;border:0}
-.dock .pnow{max-width:900px;margin:4px auto 0;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnow{display:flex;align-items:center;gap:8px;max-width:900px;margin:6px auto 0}
+.dock .pnow{flex:1 1 auto;min-width:0;margin:0;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock .pstatus{max-width:900px;margin:2px auto 0}
 .dock .pstatus:empty{display:none}
 .dclose{flex:0 0 auto;width:32px;height:32px;cursor:pointer;color:var(--ink);background:#222;border:2px outset #666;font:700 1rem Arial,sans-serif}
 .dclose:hover,.dclose:focus-visible{background:var(--pink);color:#fff}
-@media (max-width:480px){.pbtn{min-width:92px;padding:6px 6px}.ptime{font-size:.8rem}}
-/* wide screens: Mixcloud's player on the left, our controls beside it, so the bar is one row tall */
+/* wide screens: player on the left, now-playing text beside it, one row tall */
 @media (min-width:760px){
-  .dock{
-    display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);
-    grid-template-areas:"frame bar" "frame now" "frame status";
-    align-content:center;column-gap:16px;row-gap:4px;
-    padding-left:max(8px,calc((100% - 1100px) / 2));padding-right:max(8px,calc((100% - 1100px) / 2));
-  }
+  .dock{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);grid-template-areas:"frame now" "frame status";
+    align-content:center;align-items:center;column-gap:16px;
+    padding-left:max(8px,calc((100% - 1100px) / 2));padding-right:max(8px,calc((100% - 1100px) / 2))}
   .dock-frame{grid-area:frame}
   .dock-frame iframe{max-width:none}
-  .dock .pbar{grid-area:bar;max-width:none;margin:0;align-self:end}
-  .dock .pnow{grid-area:now;max-width:none;margin:0;align-self:start}
+  .dnow{grid-area:now;max-width:none;margin:0}
   .dock .pstatus{grid-area:status;max-width:none;margin:0}
 }
 
-/* custom player controls (wrap around Mixcloud's mini player) */
-.pbar{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px;background:#000;border:3px ridge var(--green)}
-.pbar[hidden]{display:none}
-.pbtn{
-  flex:0 0 auto;min-width:112px;padding:6px 10px;cursor:pointer;color:#000;background:var(--green);
-  font:400 .85rem Bungee,"Arial Black",Impact,sans-serif;border:3px outset #b3ff66;
-}
-.pbtn:hover,.pbtn:focus-visible{background:var(--pink);color:#fff;border-style:inset}
-.ptime{flex:0 0 auto;font:700 .9rem "Courier New",monospace;color:var(--green)}
-.prange{flex:1 1 auto;min-width:0;width:auto;padding:0;border:0;background:transparent;accent-color:var(--pink);height:24px}
 .pnow{margin:8px 0 0;color:var(--pink);font-weight:bold;min-height:1.2em}
 .pstatus{margin:4px 0;min-height:1.2em}
 
