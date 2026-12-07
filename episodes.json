@@ -1,0 +1,33 @@
+{
+  "episodes": [
+    {
+      "number": 1,
+      "title": "SCR TEST",
+      "date": "2026-12-07",
+      "mixcloud": "https://www.mixcloud.com/spacecatradio/scr-test-only/",
+      "description": "",
+      "tracklist": [
+        {
+          "time": "00:00",
+          "artist": "Pinegrove",
+          "title": "Alaska"
+        },
+        {
+          "time": "02:05",
+          "artist": "JW Francis",
+          "title": "New York"
+        },
+        {
+          "time": "05:03",
+          "artist": "Anna Justen",
+          "title": "Peppermint"
+        },
+        {
+          "time": "08:34",
+          "artist": "stillhungry",
+          "title": "First Place"
+        }
+      ]
+    }
+  ]
+}
