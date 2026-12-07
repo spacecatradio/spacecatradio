@@ -91,6 +91,20 @@ body.has-dock{padding-bottom:var(--dock-h,150px)}
 .dclose{flex:0 0 auto;width:32px;height:32px;cursor:pointer;color:var(--ink);background:#222;border:2px outset #666;font:700 1rem Arial,sans-serif}
 .dclose:hover,.dclose:focus-visible{background:var(--pink);color:#fff}
 @media (max-width:480px){.pbtn{min-width:92px;padding:6px 6px}.ptime{font-size:.8rem}}
+/* wide screens: Mixcloud's player on the left, our controls beside it, so the bar is one row tall */
+@media (min-width:760px){
+  .dock{
+    display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);
+    grid-template-areas:"frame bar" "frame now" "frame status";
+    align-content:center;column-gap:16px;row-gap:4px;
+    padding-left:max(8px,calc((100% - 1100px) / 2));padding-right:max(8px,calc((100% - 1100px) / 2));
+  }
+  .dock-frame{grid-area:frame}
+  .dock-frame iframe{max-width:none}
+  .dock .pbar{grid-area:bar;max-width:none;margin:0;align-self:end}
+  .dock .pnow{grid-area:now;max-width:none;margin:0;align-self:start}
+  .dock .pstatus{grid-area:status;max-width:none;margin:0}
+}
 
 /* custom player controls (wrap around Mixcloud's mini player) */
 .pbar{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px;background:#000;border:3px ridge var(--green)}
