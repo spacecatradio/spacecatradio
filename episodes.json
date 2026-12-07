@@ -25,7 +25,8 @@
         {
           "time": "08:34",
           "artist": "stillhungry",
-          "title": "First Place"
+          "title": "First Place",
+          "new": true
         }
       ]
     }
