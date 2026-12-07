@@ -8,13 +8,14 @@ A hand-coded static site: no build step, no server, no database. Hosted free on 
 - `js/config.js`: **name, logo, email, links and counter settings live here**
 - `episodes.json`: the list of episodes (managed through the admin page)
 - `admin/index.html`: the episode admin page (live at spacecatradio.com/admin/)
-- `css/style.css`: the look
+- `css/style.css`: the look (colours and fonts are set at the top)
+- `fonts/`: the self-hosted fonts (Playfair Display and Caveat Brush, both SIL Open Font License). Keep the licence files.
 - `CNAME`: tells GitHub Pages your domain (keep this file)
 
 ## Go live (one-off, about 20 minutes)
 
 1. On GitHub (logged in as spacecatradio), create a **public** repository, e.g. `site`.
-2. Click **Add file > Upload files**, drag in everything from this folder (including the `css`, `js`, `admin` and `img` folders), and **Commit changes**.
+2. Click **Add file > Upload files**, drag in everything from this folder (including the `css`, `js`, `admin`, `fonts` and `img` folders), and **Commit changes**.
 3. In the repo go to **Settings > Pages**. Under **Build and deployment**, set Source to **Deploy from a branch**, branch **main**, folder **/ (root)**, then Save.
 4. Still in **Settings > Pages**, enter `spacecatradio.com` under **Custom domain** and Save. **Do this before changing DNS.**
 5. At your domain registrar, add these DNS records (remove any default parking records first):
@@ -39,6 +40,11 @@ The admin page can't change anything by itself, so it is safe for it to be publi
 - Logo: add an image to `img/`, set `logoImage` in `js/config.js`.
 - Cat artwork: same, with `mascotImage`.
 - Domain: change `CNAME` and the Custom domain setting in GitHub Pages.
+
+## Changing the look
+
+- Colours: the `:root` block at the top of `css/style.css`.
+- Handwriting font: add an `@font-face` for your own font in `css/style.css`, then put its name first in `--hand`.
 
 ## Optional extras (all free, all set in `js/config.js`)
 
