@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cat Radio</title>
+<meta name="description" content="Every artist played on the show, and which episode they were in.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="artists">
+<div class="wrap" id="site-header"></div>
+<main class="wrap">
+<section class="panel green"><h1>Artists</h1>
+<p class="note">Everyone the cat has ever played, and which show they were on.</p>
+<p class="note" id="artist-info"></p>
+<label for="artist-search">Find an artist</label>
+<input id="artist-search" type="search" autocomplete="off" placeholder="Start typing a name">
+<p class="azbar" id="az" aria-label="Jump to letter"></p>
+</section>
+<section class="panel" id="artist-list">Loading...</section>
+<p class="status" id="artist-none" role="status" hidden>No artists match that search.</p>
+</main>
+<div class="wrap" id="site-footer"></div>
+<script src="js/config.js"></script>
+<script src="js/mixcloud.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
