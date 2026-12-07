@@ -13,7 +13,7 @@
   }
   var page = document.body.getAttribute("data-page") || "home";
   var titles = { home: "Home", episodes: "Episodes", artists: "Artists", about: "About", contact: "Contact", subscribe: "Subscribe" };
-  document.title = (page === "home" ? S.name : titles[page] + " | " + S.name);
+  setTitle();
 
   /* ---------- header ---------- */
   function buildHeader() {
@@ -24,34 +24,25 @@
     var nav = el("ul", { class: "nav" });
     [["index.html", "Home", "home"], ["episodes.html", "Episodes", "episodes"], ["artists.html", "Artists", "artists"],
      ["about.html", "About", "about"], ["contact.html", "Contact", "contact"], ["subscribe.html", "Subscribe", "subscribe"]].forEach(function (n) {
-      var a = el("a", { href: n[0], text: n[1] });
-      if (n[2] === page) a.setAttribute("aria-current", "page");
-      nav.append(el("li", {}, [a]));
+      nav.append(el("li", {}, [el("a", { href: n[0], text: n[1], "data-page": n[2] })]));
     });
     h.className = "wrap masthead";
     h.append(logo, el("p", { class: "tagline", text: S.tagline }), nav);
+    updateNav();
   }
+  function updateNav() {
+    Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) {
+      if (a.getAttribute("data-page") === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+  function setTitle() { document.title = (page === "home" ? S.name : (titles[page] || "") + " | " + S.name); }
 
-  /* ---------- footer + counter ---------- */
+  /* ---------- footer ---------- */
   function buildFooter() {
     var f = $("#site-footer"); if (!f) return;
     f.className = "wrap foot";
-    var digits = el("span", { class: "digits", id: "count", text: "-------" });
-    f.append(
-      el("div", { class: "counter" }, [el("span", { text: "You are visitor number" }), digits]),
-      el("div", {}, [document.createTextNode("\u00A9 " + new Date().getFullYear() + " " + S.name + " \u2022 "),
-        el("a", { href: "mailto:" + S.email, text: S.email })])
-    );
-    if (S.goatcounter) {
-      var s = el("script", { async: "", src: "https://gc.zgo.at/count.js", "data-goatcounter": "https://" + S.goatcounter + ".goatcounter.com/count" });
-      document.head.append(s);
-      fetch("https://" + S.goatcounter + ".goatcounter.com/counter/TOTAL.json")
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var n = parseInt(String(d.count).replace(/\D/g, ""), 10);
-          if (!isNaN(n)) digits.textContent = String(n).padStart(7, "0");
-        }).catch(function () {});
-    }
+    f.append(el("div", {}, [document.createTextNode("\u00A9 " + new Date().getFullYear() + " " + S.name + " \u2022 "),
+      el("a", { href: "mailto:" + S.email, text: S.email })]));
   }
 
   /* ---------- episodes ---------- */
@@ -67,7 +58,7 @@
     });
   }
 
-  /* Mixcloud's widget script is only fetched when a player is actually shown. */
+  /* Mixcloud's widget script is only fetched when the first episode is played. */
   var apiPromise = null;
   function loadApi() {
     if (apiPromise) return apiPromise;
@@ -82,107 +73,154 @@
     return apiPromise;
   }
 
-  /* One controller per episode card: the tracklist asks it to jump, the player reports where we are. */
+  /* ---------- the player bar ----------
+     One player lives at the bottom of the screen, outside the part of the page that changes,
+     so it keeps playing as you move around the site. Cards on the pages just tell it what to play. */
+  var dock = { el: null, key: null, ep: null, widget: null, tok: 0, started: false, playing: false, pending: null, wantPlay: false,
+    dragging: false, idx: -1, ctrls: [], hintTimer: null, frameBox: null, bar: null, playBtn: null, range: null, cur: null, dur: null, now: null, status: null };
+
+  function dockSetStatus(t) { dock.status.textContent = t || ""; }
+  function dockSetPlaying(p) {
+    dock.playing = p;
+    dock.playBtn.textContent = p ? "\u275A\u275A Pause" : "\u25B6 Play";
+    dock.playBtn.setAttribute("aria-label", p ? "Pause" : "Play");
+    refreshCtrls();
+  }
+  function dockNow() {
+    var t = dock.idx >= 0 && dock.ep && dock.ep.tracks[dock.idx];
+    var name = dock.ep ? (dock.ep.number ? "Episode " + dock.ep.number + ": " : "") + dock.ep.title : "";
+    dock.now.textContent = t ? name + " \u00B7 " + (t.artist ? t.artist + " \u2014 " : "") + t.title : name;
+  }
+  function refreshCtrls() {
+    dock.ctrls.forEach(function (c) {
+      var mine = c.key === dock.key;
+      c.ctrl.setCurrent(mine ? dock.idx : -1);
+      c.ctrl.setPlaying(mine && dock.playing);
+    });
+  }
+  function bindCtrl(key, ctrl) {
+    dock.ctrls.push({ key: key, ctrl: ctrl });
+    ctrl.setCurrent(key === dock.key ? dock.idx : -1);
+    ctrl.setPlaying(key === dock.key && dock.playing);
+  }
+  function setDockPadding() {
+    var h = dock.el && !dock.el.hidden ? dock.el.offsetHeight : 0;
+    document.documentElement.style.setProperty("--dock-h", h + "px");
+    document.body.classList.toggle("has-dock", !!h);
+  }
+  function trackAt(pos) {
+    var idx = -1;
+    ((dock.ep && dock.ep.tracks) || []).forEach(function (t, i) { if (t.sec !== null && t.sec <= pos + 0.5) idx = i; });
+    return idx;
+  }
+  function doSeek(retry) {
+    var sec = dock.pending, w = dock.widget, tok = dock.tok; if (sec === null || !w) return;
+    dock.pending = null; clearTimeout(dock.hintTimer);
+    Promise.resolve(w.seek(sec)).then(function (ok) {
+      if (tok !== dock.tok) return;
+      if (ok === false) { dockSetStatus("Mixcloud wouldn\u2019t jump there. Try the bar in the player instead."); return; }
+      dockSetStatus("");
+      Promise.resolve(w.getIsPaused()).then(function (p) { if (p && tok === dock.tok) w.play(); });
+      if (!retry) setTimeout(function () {                      // the widget can ignore a seek made too early, so check once
+        if (tok !== dock.tok) return;
+        Promise.resolve(w.getPosition()).then(function (pos) { if (tok === dock.tok && Math.abs(pos - sec) > 5) { dock.pending = sec; doSeek(true); } });
+      }, 900);
+    }, function () { if (tok === dock.tok) dockSetStatus("That jump didn\u2019t work. Try the bar in the player instead."); });
+  }
+  function armHint() {
+    clearTimeout(dock.hintTimer);
+    var tok = dock.tok;
+    dock.hintTimer = setTimeout(function () {
+      if (tok === dock.tok && dock.pending !== null && !dock.started) dockSetStatus("Press play on the player to start" + (dock.pending ? ". It will jump to " + T.fmt(dock.pending) + "." : "."));
+    }, 2500);
+  }
+  function onProgress(pos, d) {
+    dock.started = true;
+    if (d) { dock.range.max = String(Math.floor(d)); dock.dur.textContent = T.fmt(d); }
+    if (!dock.dragging) { dock.range.value = String(Math.floor(pos)); dock.cur.textContent = T.fmt(pos); }
+    var i = trackAt(pos);
+    if (i !== dock.idx) { dock.idx = i; dockNow(); refreshCtrls(); }
+  }
+  function ensureDock() {
+    if (dock.el) return;
+    dock.frameBox = el("div", { class: "dock-frame" });
+    dock.playBtn = el("button", { class: "pbtn", type: "button", text: "\u25B6 Play", "aria-label": "Play" });
+    dock.cur = el("span", { class: "ptime", text: "00:00" }); dock.dur = el("span", { class: "ptime", text: "--:--" });
+    dock.range = el("input", { class: "prange", type: "range", min: "0", max: "100", step: "1", value: "0", "aria-label": "Position in the show" });
+    var closeBtn = el("button", { class: "dclose", type: "button", text: "\u2715", title: "Close player", "aria-label": "Close player" });
+    dock.bar = el("div", { class: "pbar", hidden: "" }, [dock.playBtn, dock.cur, dock.range, dock.dur, closeBtn]);
+    dock.now = el("p", { class: "pnow" }); dock.status = el("p", { class: "note pstatus", role: "status" });
+    dock.el = el("div", { id: "dock", class: "dock", role: "region", "aria-label": "Audio player", hidden: "" }, [dock.frameBox, dock.bar, dock.now, dock.status]);
+    document.body.append(dock.el);
+    dock.playBtn.addEventListener("click", function () {
+      if (!dock.widget) return;
+      if (dock.playing) dock.widget.pause(); else { dock.wantPlay = false; dock.widget.play(); }
+    });
+    dock.range.addEventListener("input", function () { dock.dragging = true; dock.cur.textContent = T.fmt(+dock.range.value); });
+    dock.range.addEventListener("change", function () { dock.dragging = false; dock.pending = +dock.range.value; dock.started = true; doSeek(); });
+    closeBtn.addEventListener("click", closeDock);
+    if (window.ResizeObserver) new ResizeObserver(setDockPadding).observe(dock.el);
+  }
+  function closeDock() {
+    dock.tok++; clearTimeout(dock.hintTimer);
+    dock.frameBox.textContent = ""; dock.el.hidden = true; dock.bar.hidden = true;
+    dock.key = null; dock.ep = null; dock.widget = null; dock.started = false; dock.playing = false; dock.pending = null; dock.idx = -1;
+    dockSetStatus(""); setDockPadding(); refreshCtrls();
+  }
+  /* Play an episode in the bar, optionally from a given second. Same episode already loaded: just jump. */
+  function dockPlay(ep, startSec) {
+    var key = M.path(ep.mixcloud), src = M.embedSrc(ep.mixcloud, { mini: true }); if (!key || !src) return;
+    ensureDock();
+    if (dock.key === key && dock.widget) {
+      if (startSec === null || startSec === undefined) { if (dock.playing) dock.widget.pause(); else dock.widget.play(); return; }
+      dock.pending = startSec; dockSetStatus("");
+      if (dock.started) doSeek(); else { dock.widget.play(); armHint(); }
+      return;
+    }
+    var tok = ++dock.tok;
+    clearTimeout(dock.hintTimer);
+    dock.key = key; dock.ep = ep; dock.widget = null; dock.started = false; dock.playing = false; dock.idx = -1;
+    dock.pending = (startSec === undefined) ? null : startSec; dock.wantPlay = true;
+    dock.range.value = "0"; dock.cur.textContent = "00:00"; dock.dur.textContent = "--:--"; dock.bar.hidden = true;
+    dock.playBtn.textContent = "\u25B6 Play"; dockSetStatus(""); dockNow();
+    var iframe = el("iframe", { src: src, title: "Mixcloud player: " + ep.title, allow: "autoplay" });
+    dock.frameBox.textContent = ""; dock.frameBox.append(iframe);
+    dock.el.hidden = false; setDockPadding(); refreshCtrls();
+    loadApi().then(function (MC) {
+      if (tok !== dock.tok) return;
+      var w = MC.PlayerWidget(iframe); dock.widget = w;
+      return w.ready.then(function () {
+        if (tok !== dock.tok) return;
+        var live = function (f) { return function () { if (tok === dock.tok) return f.apply(null, arguments); }; };
+        w.events.progress.on(live(onProgress));
+        w.events.play.on(live(function () { dock.started = true; dockSetPlaying(true); if (dock.pending !== null) doSeek(); }));
+        w.events.pause.on(live(function () { dockSetPlaying(false); }));
+        w.events.ended.on(live(function () { dockSetPlaying(false); }));
+        w.events.error.on(live(function () { dockSetStatus("The player reported a problem. Try the card\u2019s \u201COpen on Mixcloud\u201D link."); }));
+        dock.bar.hidden = false; setDockPadding();
+        Promise.resolve(w.getDuration()).then(function (d) { if (d && tok === dock.tok) { dock.range.max = String(Math.floor(d)); dock.dur.textContent = T.fmt(d); } });
+        if (dock.wantPlay) { dock.wantPlay = false; w.play(); armHint(); }
+      });
+    }).catch(function () { /* custom controls are optional: the Mixcloud player itself still works */ });
+  }
+
+  /* One controller per episode card: the tracklist asks it to jump, the player bar reports where we are. */
   function makeCtrl(ep) {
-    return { tracks: ep.tracks, lis: [], current: -1, seekTo: function () {},
+    return { lis: [], current: -1, seekTo: function (sec) { dockPlay(ep, sec); }, setPlaying: function () {},
       setCurrent: function (i) {
         if (i === this.current) return;
         this.current = i;
         this.lis.forEach(function (li, n) { li.classList.toggle("now", n === i); });
-        if (this.onCurrent) this.onCurrent(i);
       } };
   }
-
-  function player(ep, autoload, ctrl) {
-    var src = M.embedSrc(ep.mixcloud, { mini: true }), box = el("div", { class: "player" });
-    if (!src) { box.append(el("p", { class: "note", text: "Player unavailable." })); return box; }
-    var widget = null, started = false, playing = false, pending = null, duration = 0, dragging = false, wantPlay = false, mounted = false, hintTimer = null;
-    var playBtn, range, cur, dur, now, status;
-
-    function setStatus(t) { if (status) status.textContent = t || ""; }
-    function updateNow(i) { if (now) now.textContent = i >= 0 && ep.tracks[i] ? "Now playing: " + (ep.tracks[i].artist ? ep.tracks[i].artist + " \u2014 " : "") + ep.tracks[i].title : ""; }
-    function setPlaying(p) { playing = p; if (playBtn) { playBtn.textContent = p ? "\u275A\u275A Pause" : "\u25B6 Play"; playBtn.setAttribute("aria-label", p ? "Pause" : "Play"); } }
-    function trackAt(pos) {
-      var idx = -1;
-      ep.tracks.forEach(function (t, i) { if (t.sec !== null && t.sec <= pos + 0.5) idx = i; });
-      return idx;
-    }
-    function doSeek(retry) {
-      var sec = pending; if (sec === null || !widget) return;
-      pending = null; clearTimeout(hintTimer);
-      Promise.resolve(widget.seek(sec)).then(function (ok) {
-        if (ok === false) { setStatus("Mixcloud wouldn\u2019t jump there. Try the bar in the player instead."); return; }
-        setStatus("");
-        Promise.resolve(widget.getIsPaused()).then(function (p) { if (p) widget.play(); });
-        if (!retry) setTimeout(function () {                      // belt and braces: the widget can ignore a seek made too early
-          Promise.resolve(widget.getPosition()).then(function (pos) { if (Math.abs(pos - sec) > 5) { pending = sec; doSeek(true); } });
-        }, 900);
-      }, function () { setStatus("That jump didn\u2019t work. Try the bar in the player instead."); });
-    }
-    function onProgress(pos, d) {
-      started = true;
-      if (d) { duration = d; range.max = String(Math.floor(d)); dur.textContent = T.fmt(d); }
-      if (!dragging) { range.value = String(Math.floor(pos)); cur.textContent = T.fmt(pos); }
-      ctrl.setCurrent(trackAt(pos));
-    }
-    function build() {
-      playBtn = el("button", { class: "pbtn", type: "button", text: "\u25B6 Play", "aria-label": "Play" });
-      cur = el("span", { class: "ptime", text: "00:00" }); dur = el("span", { class: "ptime", text: "--:--" });
-      range = el("input", { class: "prange", type: "range", min: "0", max: "100", step: "1", value: "0", "aria-label": "Position in the show" });
-      var bar = el("div", { class: "pbar", hidden: "" }, [playBtn, cur, range, dur]);
-      now = el("p", { class: "pnow", "aria-live": "off" }); status = el("p", { class: "note pstatus", role: "status" });
-      playBtn.addEventListener("click", function () {
-        if (!widget) return;
-        if (playing) widget.pause(); else { wantPlay = false; widget.play(); }
-      });
-      range.addEventListener("input", function () { dragging = true; cur.textContent = T.fmt(+range.value); });
-      range.addEventListener("change", function () {
-        dragging = false; pending = +range.value; started = true; doSeek();
-      });
-      return { bar: bar, now: now, status: status };
-    }
-    function mount() {
-      if (mounted) return; mounted = true;
-      box.textContent = "";
-      var iframe = el("iframe", { src: src, title: "Listen to " + ep.title, loading: "lazy", allow: "autoplay" });
-      var ui = build();
-      box.append(iframe, ui.bar, ui.now, ui.status,
-        el("p", { class: "note" }, [el("a", { href: M.link(ep.mixcloud), target: "_blank", rel: "noopener", text: "Open on Mixcloud" })]));
-      ctrl.onCurrent = updateNow;
-      loadApi().then(function (MC) {
-        widget = MC.PlayerWidget(iframe);
-        return widget.ready.then(function () {
-          widget.events.progress.on(onProgress);
-          widget.events.play.on(function () { started = true; setPlaying(true); if (pending !== null) doSeek(); });
-          widget.events.pause.on(function () { setPlaying(false); });
-          widget.events.ended.on(function () { setPlaying(false); });
-          widget.events.error.on(function () { setStatus("The player reported a problem. Try \u201COpen on Mixcloud\u201D."); });
-          ui.bar.hidden = false;
-          Promise.resolve(widget.getDuration()).then(function (d) { if (d) { duration = d; range.max = String(Math.floor(d)); dur.textContent = T.fmt(d); } });
-          if (wantPlay) { wantPlay = false; widget.play(); armHint(); }
-        });
-      }).catch(function () { /* custom controls are optional: the Mixcloud player above still works on its own */ });
-    }
-    function armHint() {
-      clearTimeout(hintTimer);
-      hintTimer = setTimeout(function () {
-        if (pending !== null && !started) setStatus("Press play on the player to start. It will jump to " + T.fmt(pending) + ".");
-      }, 2500);
-    }
-    /* called by a click on a time in the tracklist */
-    ctrl.seekTo = function (sec) {
-      pending = sec; setStatus("");
-      if (!mounted) { wantPlay = true; mount(); return; }
-      if (!widget) { wantPlay = true; return; }
-      if (started) doSeek(); else { widget.play(); armHint(); }
-    };
-
-    if (autoload) mount();
-    else {
-      var b = el("button", { class: "player-load", type: "button", text: "\u25B6 Load player" });
-      b.addEventListener("click", mount); box.append(b);
-    }
-    if (!autoload) box.append(el("p", { class: "note" }, [el("a", { href: M.link(ep.mixcloud), target: "_blank", rel: "noopener", text: "Open on Mixcloud" })]));
+  function playBlock(ep, ctrl) {
+    var box = el("div", { class: "player" }), key = M.path(ep.mixcloud);
+    if (!key) { box.append(el("p", { class: "note", text: "Player unavailable." })); return box; }
+    var b = el("button", { class: "player-load", type: "button" });
+    ctrl.setPlaying = function (p) { b.textContent = p ? "\u275A\u275A Pause" : (dock.key === key ? "\u25B6 Resume" : "\u25B6 Play this episode"); };
+    b.textContent = "\u25B6 Play this episode";
+    b.addEventListener("click", function () { dockPlay(ep, dock.key === key ? null : undefined); });
+    box.append(b, el("p", { class: "note" }, [el("a", { href: M.link(ep.mixcloud), target: "_blank", rel: "noopener", text: "Open on Mixcloud" })]));
     return box;
   }
 
@@ -217,8 +255,9 @@
     c.append(el(opts.h || "h2", { text: (ep.number ? "Episode " + ep.number + ": " : "") + ep.title }));
     c.append(el("p", { class: "meta", text: fmtDate(ep.date) }));
     if (ep.description) c.append(el("p", { text: ep.description }));
-    c.append(player(ep, opts.autoload, ctrl));
+    c.append(playBlock(ep, ctrl));
     var t = tracklist(ep, opts.open, ctrl); if (t) c.append(t);
+    var key = M.path(ep.mixcloud); if (key) bindCtrl(key, ctrl);
     return c;
   }
   function empty(msg) { return el("p", { text: msg }); }
@@ -228,7 +267,7 @@
     loadEpisodes().then(function (eps) {
       slot.textContent = "";
       if (!eps.length) { slot.append(el("h2", { text: "Episode one is on its way" }), empty("The first show lands soon. Come back, or subscribe so you don't miss it.")); return; }
-      slot.append(card(eps[0], { autoload: true, open: false }));
+      slot.append(card(eps[0], { open: false }));
       slot.append(el("p", {}, [el("a", { href: "episodes.html", text: "See all episodes" })]));
     }).catch(function () { slot.textContent = "Couldn't load episodes. Try refreshing."; });
     var m = $("#mascot"); if (m) buildMascot(m);
@@ -240,8 +279,8 @@
     loadEpisodes().then(function (eps) {
       slot.textContent = "";
       if (!eps.length) { slot.append(empty("No episodes yet. The first one is coming soon.")); return; }
-      eps.forEach(function (ep, i) { slot.append(card(ep, { autoload: false, open: i === 0 })); });
-      applyHash(); window.addEventListener("hashchange", applyHash);
+      eps.forEach(function (ep, i) { slot.append(card(ep, { open: i === 0 })); });
+      applyHash();
     }).catch(function () { slot.textContent = "Couldn't load episodes. Try refreshing."; });
   }
   /* Links from the Artists page look like episodes.html#ep-12 or #ep-12-5 (episode 12, track 5). */
@@ -349,11 +388,57 @@
     });
   }
 
-  buildHeader(); buildFooter();
-  if (page === "home") initHome();
-  if (page === "episodes") initEpisodes();
-  if (page === "artists") initArtists();
-  if (page === "about") initAbout();
-  if (page === "contact") initContact();
-  if (page === "subscribe") initSubscribe();
+  /* ---------- moving between pages without stopping the music ----------
+     Clicking a menu link fetches the page and swaps only the <main> part. Header, footer and the player bar stay put.
+     Anything unusual (new tab, other site, a fetch problem) falls back to a normal page load. */
+  var navTok = 0;
+  function initPage() {
+    if (page === "home") initHome();
+    if (page === "episodes") initEpisodes();
+    if (page === "artists") initArtists();
+    if (page === "about") initAbout();
+    if (page === "contact") initContact();
+    if (page === "subscribe") initSubscribe();
+  }
+  function go(u, push) {
+    var tok = ++navTok;
+    fetch(u.origin + u.pathname + u.search, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("bad"); return r.text(); }).then(function (html) {
+      if (tok !== navTok) return;
+      var doc = new DOMParser().parseFromString(html, "text/html"), nm = doc.querySelector("main"), cur = $("main");
+      if (!nm || !cur) throw new Error("no main");
+      var n = document.importNode(nm, true);
+      Array.prototype.forEach.call(n.querySelectorAll("script"), function (x) { x.remove(); });
+      dock.ctrls = [];
+      cur.replaceWith(n);
+      page = doc.body.getAttribute("data-page") || "home";
+      document.body.setAttribute("data-page", page);
+      if (push) history.pushState({}, "", u.href);
+      setTitle(); updateNav(); initPage();
+      n.setAttribute("tabindex", "-1"); n.focus({ preventScroll: true });
+      if (!/^#ep-/.test(u.hash)) {
+        var target = u.hash && document.getElementById(decodeURIComponent(u.hash.slice(1)));
+        if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+      }
+    }).catch(function () { if (tok === navTok) location.href = u.href; });
+  }
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+    if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || !/(\.html|\/)$/.test(u.pathname) || /\/admin\//.test(u.pathname)) return;
+    if (u.pathname === location.pathname && u.search === location.search) { if (!u.hash) { e.preventDefault(); window.scrollTo(0, 0); } return; }
+    e.preventDefault(); go(u, true);
+  });
+  var shownPath = location.pathname + location.search;
+  window.addEventListener("popstate", function () {
+    if (location.pathname + location.search === shownPath) return;      // only the #hash changed: the browser handles it
+    shownPath = location.pathname + location.search;
+    go(new URL(location.href), false);
+  });
+  window.addEventListener("hashchange", applyHash);
+  var _push = history.pushState;
+  history.pushState = function () { _push.apply(history, arguments); shownPath = location.pathname + location.search; };
+
+  buildHeader(); buildFooter(); initPage();
 })();

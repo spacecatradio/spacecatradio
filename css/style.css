@@ -79,6 +79,19 @@ details.tracks summary{cursor:pointer;font-weight:bold;color:var(--green)}
 .episode{border-bottom:3px dashed var(--blue);padding-bottom:6px}
 .episode:last-child{border-bottom:0}
 
+/* the player bar that stays put while you move around the site */
+body.has-dock{padding-bottom:var(--dock-h,150px)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#000;border-top:3px ridge var(--green);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.dock[hidden]{display:none}
+.dock-frame iframe{display:block;width:100%;max-width:900px;height:60px;border:0;margin:0 auto}
+.dock .pbar{max-width:900px;margin:6px auto 0;padding:0;border:0}
+.dock .pnow{max-width:900px;margin:4px auto 0;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .pstatus{max-width:900px;margin:2px auto 0}
+.dock .pstatus:empty{display:none}
+.dclose{flex:0 0 auto;width:32px;height:32px;cursor:pointer;color:var(--ink);background:#222;border:2px outset #666;font:700 1rem Arial,sans-serif}
+.dclose:hover,.dclose:focus-visible{background:var(--pink);color:#fff}
+@media (max-width:480px){.pbtn{min-width:92px;padding:6px 6px}.ptime{font-size:.8rem}}
+
 /* custom player controls (wrap around Mixcloud's mini player) */
 .pbar{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px;background:#000;border:3px ridge var(--green)}
 .pbar[hidden]{display:none}
@@ -133,8 +146,6 @@ textarea{min-height:120px}
 
 /* footer */
 .foot{text-align:center;margin:24px 0 10px;font-size:.9rem;color:#cdd7ff}
-.counter{display:inline-flex;align-items:center;gap:8px;margin:6px 0}
-.digits{font:700 1.3rem "Courier New",monospace;letter-spacing:3px;color:var(--green);background:#000;border:3px inset #666;padding:2px 10px}
 
 @media (prefers-reduced-motion:reduce){.marquee span,.wobble{animation:none}.marquee span{padding-left:0}}
 @media (max-width:480px){.panel{padding:12px}.nav a{padding:6px 10px;font-size:.85rem}}
