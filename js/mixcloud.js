@@ -23,7 +23,7 @@ window.MixLink = {
   embedSrc: function (url, opts) {
     var p = this.path(url);
     if (!p) return null;
-    return "https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1" + (opts && opts.mini ? "&mini=1" : "") +
+    return "https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&light=1" + (opts && opts.mini ? "&mini=1" : "") +
       "&feed=" + encodeURIComponent(p);
   },
   link: function (url) {

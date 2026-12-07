@@ -321,10 +321,21 @@
     }).catch(function () { slot.textContent = "Couldn't load episodes. Try refreshing."; });
   }
 
+  var CAT_SVG = '<svg viewBox="0 0 400 400" role="img" aria-label="Line drawing of a cat in a space helmet">' +
+    '<circle class="fill2" cx="200" cy="205" r="150"/>' +
+    '<path class="fill" d="M95 215c0-70 45-110 105-110s105 40 105 110-45 100-105 100S95 285 95 215z"/>' +
+    '<path class="out" d="M95 215c0-70 45-110 105-110s105 40 105 110-45 100-105 100S95 285 95 215z"/>' +
+    '<path class="out" d="M110 150L98 70l62 38M290 150l12-80-62 38"/>' +
+    '<circle class="out" cx="200" cy="205" r="150"/>' +
+    '<path class="out" d="M150 205q12-16 24 0M226 205q12-16 24 0M190 238l10 9 10-9zM200 247v12M200 259q-14 12-28 2M200 259q14 12 28 2M70 245l50 8M70 270l50-5M330 245l-50 8M330 270l-50-5"/>' +
+    '</svg>';
   function buildMascot(m) {
     m.textContent = "";
     if (S.mascotImage) m.append(el("img", { src: S.mascotImage, alt: "The cat co-host" }));
-    else { m.append(el("span", { class: "wobble", text: "\uD83D\uDC31" }), el("small", { text: "Cat artwork coming soon" })); }
+    else {
+      var wrap = el("div"); wrap.innerHTML = CAT_SVG;     // placeholder line drawing until the real artwork is added
+      m.append(wrap.firstChild, el("small", { text: "Cat artwork coming soon" }));
+    }
   }
 
   /* ---------- about ---------- */
