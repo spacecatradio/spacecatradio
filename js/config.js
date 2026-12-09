@@ -12,9 +12,9 @@ window.SITE = {
   // Leave empty to use the name as a text logo.
   logoImage: "",
 
-  // Cat artwork for the home and About pages, e.g. "img/cat.png".
+  // Cat artwork for the home and About pages, e.g. "img/cat.webp".
   // Leave empty to show a placeholder.
-  mascotImage: "",
+  mascotImage: "img/cat.webp",
 
   // Your Mixcloud username (the bit after mixcloud.com/). Used for the Follow button.
   mixcloudUser: "",

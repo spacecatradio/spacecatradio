@@ -337,7 +337,7 @@
     '</svg>';
   function buildMascot(m) {
     m.textContent = "";
-    if (S.mascotImage) m.append(el("img", { src: S.mascotImage, alt: "The cat co-host" }));
+    if (S.mascotImage) { m.classList.add("photo"); m.append(el("img", { src: S.mascotImage, alt: "The cat co-host, lying down with front paws forward" })); }
     else {
       var wrap = el("div"); wrap.innerHTML = CAT_SVG;     // placeholder line drawing until the real artwork is added
       m.append(wrap.firstChild, el("small", { text: "Cat artwork coming soon" }));
