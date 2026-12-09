@@ -38,13 +38,20 @@ The admin page can't change anything by itself, so it is safe for it to be publi
 
 - Name, tagline, email: edit `js/config.js`.
 - Logo: add an image to `img/`, set `logoImage` in `js/config.js`.
-- Cat artwork: same, with `mascotImage`.
+- Cat artwork: same, with `mascotImage` (About page) and `mascotImageHome` (home page).
 - Domain: change `CNAME` and the Custom domain setting in GitHub Pages.
 
 ## Changing the look
 
 - Colours: the `:root` block at the top of `css/style.css`.
 - Handwriting font: add an `@font-face` for your own font in `css/style.css`, then put its name first in `--hand`.
+
+## Favicon, share preview and 404 page
+
+- `favicon.ico` and `apple-touch-icon.png`: the small icon in browser tabs and on phone home screens.
+- `img/share.jpg`: the image shown when a link to the site is shared (1200 x 630).
+- `404.html`: the "page not found" page.
+- The name, description and share image are also written into the `<head>` of each page (the `og:` tags), because link previews can't run the site's JavaScript. If you change the name or domain, search the HTML files for "Space Cat Radio" and "spacecatradio.com" and update those too.
 
 ## Optional extras (all free, all set in `js/config.js`)
 

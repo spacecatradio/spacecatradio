@@ -259,7 +259,7 @@
       if (tracksCol) { if (d) { d.classList.add("flat"); tracksCol.append(d); } else tracksCol.hidden = true; }
       slot.append(el("p", {}, [el("a", { href: "episodes.html", text: "See all episodes" })]));
     }).catch(function () { slot.textContent = "Couldn't load episodes. Try refreshing."; });
-    var m = $("#mascot"); if (m) buildMascot(m);
+    var m = $("#mascot"); if (m) buildMascot(m, S.mascotImageHome);
     var mq = $("#marquee-text");
     if (mq) mq.textContent = "\u2605 Welcome to " + S.name + " \u2605 " + S.tagline + " \u2605 Suggest a track and the cat might play it \u2605";
   }
@@ -335,9 +335,10 @@
     '<path class="out" d="M150 205q12-16 24 0M226 205q12-16 24 0M190 238l10 9 10-9zM200 247v12M200 259q-14 12-28 2M200 259q14 12 28 2M70 245l50 8M70 270l50-5M330 245l-50 8M330 270l-50-5"/>' +
     '<path class="out" d="M40 60l8 18 18 8-18 8-8 18-8-18-18-8 18-8zM350 330l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/>' +
     '</svg>';
-  function buildMascot(m) {
+  function buildMascot(m, src) {
     m.textContent = "";
-    if (S.mascotImage) { m.classList.add("photo"); m.append(el("img", { src: S.mascotImage, alt: "The cat co-host, lying down with front paws forward" })); }
+    var img = src || S.mascotImage;
+    if (img) { m.classList.add("photo"); m.append(el("img", { src: img, alt: "The cat co-host, lying down with front paws forward" })); }
     else {
       var wrap = el("div"); wrap.innerHTML = CAT_SVG;     // placeholder line drawing until the real artwork is added
       m.append(wrap.firstChild, el("small", { text: "Cat artwork coming soon" }));

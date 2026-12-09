@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Space Cat Radio</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#f3e8cf">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="wrap masthead">
+<nav class="bar" aria-label="Main">
+<a class="logo" href="/"><span class="logo-text" id="nf-name">Space Cat Radio</span></a>
+<ul class="nav">
+<li><a href="/">Home</a></li><li><a href="/episodes.html">Episodes</a></li><li><a href="/artists.html">Artists</a></li>
+<li><a href="/about.html">About</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/subscribe.html">Subscribe</a></li>
+</ul>
+</nav>
+</div>
+<main class="wrap">
+<section class="hero">
+<div>
+<h1>Page not found<span>Even the cat can't find this one.</span></h1>
+<p>The link might be old, or mistyped. The show, at least, is right where we left it.</p>
+<a class="btn" href="/">Back to the home page</a>
+</div>
+<div class="art photo"><img id="nf-cat" src="/img/cat-face.webp" alt="The cat co-host, looking unimpressed"></div>
+</section>
+</main>
+<script src="/js/config.js"></script>
+<script>
+(function () {
+  var S = window.SITE; if (!S) return;
+  document.getElementById("nf-name").textContent = S.name;
+  document.title = "Page not found | " + S.name;
+  var c = S.mascotImageHome || S.mascotImage;
+  if (c) document.getElementById("nf-cat").src = "/" + c;
+})();
+</script>
+</body>
+</html>
