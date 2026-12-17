@@ -9,12 +9,13 @@
 @font-face{font-family:"Playfair Display";font-style:normal;font-weight:900;font-display:swap;src:url("../fonts/playfair-display-latin-900-normal.woff2") format("woff2")}
 /* Handwriting font. To use your own: add an @font-face for it here and put its name first in --hand. */
 @font-face{font-family:"Caveat Brush";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/caveat-brush-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Nenworb Sans";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/NenworbSans-Regular.woff2") format("woff2");}
 
 :root{
   --paper:#f3e8cf; --paper-light:#faf3df; --paper-deep:#e9dbb8; --ink:#2b2118;
   --green:#7ed333; --blue:#2457d6; --yellow:#ffcf2e;
   --serif:"Playfair Display","Didot","Bodoni MT",Georgia,serif;
-  --hand:"Caveat Brush","Bradley Hand","Segoe Print",cursive;
+  --hand:"Nenworb Sans","Caveat Brush","Bradley Hand","Segoe Print",cursive;
   --line:3px solid var(--ink);
   --link:var(--blue); --accent:var(--blue);
 }
